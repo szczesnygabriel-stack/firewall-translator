@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Translator Regul Firewall: Windows Netsh / Linux UFW / Cisco ACL (INF.02)</title>
+<meta name="description" content="Jeden formularz reguly sieciowej generuje na zywo gotowe komendy dla Windows netsh advfirewall, Linux ufw oraz Cisco IOS Extended ACL z przeliczona maska blankietowa.">
+<meta name="theme-color" content="#0d1117">
+<style>
+:root{
+  --bg:#0d1117;--panel:#151b24;--panel2:#1b2330;--line:#27313f;
+  --text:#e6edf3;--muted:#8b98a9;--accent:#f5a524;--ink:#1a1204;
+  --ok:#3fb68b;--err:#ff6b6b;--blue:#4aa3ff;
+  --mono:ui-monospace,"SF Mono","Cascadia Mono",Consolas,"Liberation Mono",monospace;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);line-height:1.55;
+  padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+.wrap{max-width:1040px;margin:0 auto;padding:28px 18px 40px}
+h1{font-size:clamp(1.5rem,5vw,2.2rem);line-height:1.15;margin:0 0 8px;letter-spacing:-.02em}
+h1 span{color:var(--accent);font-family:var(--mono)}
+h2{font-size:1.1rem;margin:0 0 14px}
+h3{font-size:.95rem;margin:0 0 4px}
+.lead{margin:0;color:var(--muted);max-width:68ch}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px;margin-top:22px}
+
+fieldset{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0 0 16px}
+legend{padding:0 8px;color:var(--muted);font-size:.85rem}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.seg label{flex:1;min-width:140px;position:relative}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg span{display:block;text-align:center;background:var(--panel2);border:1px solid var(--line);border-radius:8px;
+  padding:11px 10px;cursor:pointer;font:600 .86rem var(--sans);min-height:44px}
+.seg input:checked+span{background:var(--accent);color:var(--ink);border-color:var(--accent)}
+.seg input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
+
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+label.l{display:block;font-size:.85rem;color:var(--muted);margin-bottom:6px}
+input[type=text]{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;
+  padding:12px 14px;font:600 1rem var(--mono);min-height:48px}
+input[type=text]:disabled{opacity:.5}
+
+.presets{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.preset{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;cursor:pointer;
+  font:600 .82rem var(--sans);padding:10px 14px;min-height:44px}
+.preset:hover{border-color:var(--accent)}
+
+.err{display:none;margin-top:14px;padding:10px 14px;border-left:3px solid var(--err);background:rgba(255,107,107,.08);
+  color:#ffb3b3;border-radius:6px;font-size:.86rem}
+.err.show{display:block}
+
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin-top:22px}
+.card{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:18px;display:flex;flex-direction:column}
+.card .plat{font-size:.74rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-bottom:4px}
+.cmdbox{display:flex;flex-direction:column;gap:10px;margin-top:12px;flex:1}
+pre{margin:0;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px;
+  font:600 .82rem/1.55 var(--mono);overflow-x:auto;white-space:pre-wrap;word-break:break-word;flex:1}
+.copy{min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--text);
+  cursor:pointer;font:600 .84rem var(--sans);padding:0 16px;align-self:flex-start}
+.copy:hover{border-color:var(--muted)}
+.copy.copied{border-color:var(--ok);color:var(--ok)}
+.copy:disabled{opacity:.4;cursor:not-allowed}
+.card-note{margin-top:10px;font-size:.78rem;color:var(--muted)}
+
+footer{margin-top:26px;border-left:3px solid var(--blue);background:var(--panel);border-radius:12px;padding:18px 20px}
+footer h3{margin:0 0 8px}
+footer p{margin:0 0 14px;max-width:72ch;font-size:.92rem;color:#c3cdd9}
+.back{display:inline-block;text-decoration:none;background:var(--accent);color:var(--ink);font-weight:700;
+  padding:13px 20px;border-radius:8px;min-height:46px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><span>FW</span>Translator: Netsh / UFW / Cisco ACL</h1>
+    <p class="lead">Wypełnij jeden formularz reguły sieciowej, a narzędzie od razu złoży poprawną składniowo komendę dla Windows, Linuksa i Cisco IOS — przydatne na egzaminie INF.02.</p>
+  </header>
+
+  <section class="panel" aria-labelledby="h-form">
+    <h2 id="h-form">Kreator reguły sieciowej</h2>
+
+    <div class="form-grid">
+      <div>
+        <label class="l" for="ruleName">Nazwa reguły</label>
+        <input type="text" id="ruleName" value="Blokada-RDP" autocomplete="off" spellcheck="false">
+      </div>
+      <div>
+        <label class="l" for="sourceIp">Adres źródłowy / podsieć</label>
+        <input type="text" id="sourceIp" value="any" autocomplete="off" spellcheck="false">
+      </div>
+      <div>
+        <label class="l" for="port">Numer portu</label>
+        <input type="text" id="port" value="3389" autocomplete="off" spellcheck="false">
+      </div>
+    </div>
+
+    <fieldset style="margin-top:16px">
+      <legend>Akcja</legend>
+      <div class="seg">
+        <label><input type="radio" name="action" value="allow"><span>Zezwól (Allow / Permit)</span></label>
+        <label><input type="radio" name="action" value="block" checked><span>Zablokuj (Block / Deny)</span></label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Kierunek ruchu</legend>
+      <div class="seg">
+        <label><input type="radio" name="direction" value="in" checked><span>Przychodzący (Inbound)</span></label>
+        <label><input type="radio" name="direction" value="out"><span>Wychodzący (Outbound)</span></label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Protokół</legend>
+      <div class="seg">
+        <label><input type="radio" name="protocol" value="tcp" checked><span>TCP</span></label>
+        <label><input type="radio" name="protocol" value="udp"><span>UDP</span></label>
+        <label><input type="radio" name="protocol" value="icmp"><span>ICMP (Ping)</span></label>
+      </div>
+    </fieldset>
+
+    <label class="l" style="margin-top:4px">Szybki wybór popularnych portów</label>
+    <div class="presets" id="portPresets">
+      <button class="preset" type="button" data-port="80" data-proto="tcp" data-label="HTTP">80 - HTTP</button>
+      <button class="preset" type="button" data-port="443" data-proto="tcp" data-label="HTTPS">443 - HTTPS</button>
+      <button class="preset" type="button" data-port="3389" data-proto="tcp" data-label="RDP">3389 - RDP</button>
+      <button class="preset" type="button" data-port="22" data-proto="tcp" data-label="SSH">22 - SSH</button>
+      <button class="preset" type="button" data-port="53" data-proto="udp" data-label="DNS">53 - DNS</button>
+    </div>
+
+    <div class="err" id="formErr" role="alert"></div>
+  </section>
+
+  <div class="cards">
+    <div class="card">
+      <div class="plat">Windows Server / Windows 10/11</div>
+      <h3>netsh advfirewall</h3>
+      <div class="cmdbox">
+        <pre id="winCmd"></pre>
+        <button class="copy" id="winCopy" type="button">Kopiuj komendę</button>
+      </div>
+      <p class="card-note">Uruchom w wierszu poleceń z uprawnieniami administratora (cmd.exe jako administrator).</p>
+    </div>
+
+    <div class="card">
+      <div class="plat">Linux (Ubuntu / Debian)</div>
+      <h3>UFW</h3>
+      <div class="cmdbox">
+        <pre id="ufwCmd"></pre>
+        <button class="copy" id="ufwCopy" type="button">Kopiuj komendę</button>
+      </div>
+      <p class="card-note">Wymaga uprawnień root (sudo) oraz włączonego UFW: sudo ufw enable.</p>
+    </div>
+
+    <div class="card">
+      <div class="plat">Cisco IOS - Extended ACL</div>
+      <h3>access-list 100</h3>
+      <div class="cmdbox">
+        <pre id="ciscoCmd"></pre>
+        <button class="copy" id="ciscoCopy" type="button">Kopiuj komendę</button>
+      </div>
+      <p class="card-note">Standard ACL (1-99) nie potrafi filtrować po porcie, dlatego do reguł z portem używa się Extended ACL (100-199).</p>
+    </div>
+  </div>
+
+  <footer>
+    <h3>Maska podsieci a maska blankietowa (Wildcard)</h3>
+    <p>Maska podsieci (np. 255.255.255.0) wskazuje, które bity adresu IP należą do sieci, a które do hosta — bit 1 oznacza "sieć". Maska blankietowa w Cisco IOS działa odwrotnie: bit 0 oznacza "musi się zgadzać", a bit 1 "dowolna wartość". Dlatego dla sieci /24 maska podsieci to 255.255.255.0, a odpowiadająca jej maska blankietowa to 0.0.0.255 — to matematyczne dopełnienie (NOT) maski podsieci, które to narzędzie oblicza automatycznie.</p>
+    <a class="back" href="https://blogspot.com" rel="noopener">Wróć na mojego bloga</a>
+  </footer>
+</div>
+
+<script>
+(function(){
+  var byId = function(id){ return document.getElementById(id); };
+  var DIGITS = '0123456789';
+
+  function selectedRadio(name){
+    return document.querySelector('input[name="' + name + '"]:checked').value;
+  }
+
+  function allCharsAllowed(str, allowed){
+    for (var i = 0; i < str.length; i++){
+      if (allowed.indexOf(str.charAt(i)) === -1) return false;
+    }
+    return true;
+  }
+  function isAllDigits(str){
+    return str.length > 0 && allCharsAllowed(str, DIGITS);
+  }
+
+  function validateIp(ip){
+    var parts = ip.split('.');
+    if (parts.length !== 4) return 'Adres IP musi mieć 4 oktety oddzielone kropkami.';
+    for (var i = 0; i < 4; i++){
+      if (!isAllDigits(parts[i])) return 'Każdy oktet adresu IP musi być liczbą.';
+      var n = parseInt(parts[i], 10);
+      if (n < 0 || n > 255) return 'Każdy oktet musi być z zakresu 0-255.';
+    }
+    return '';
+  }
+
+  function ipToInt(ip){
+    var p = ip.split('.');
+    return (parseInt(p[0], 10) * 16777216) + (parseInt(p[1], 10) * 65536) + (parseInt(p[2], 10) * 256) + parseInt(p[3], 10);
+  }
+  function intToIp(n){
+    return [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255].join('.');
+  }
+
+  function copyText(text, btn){
+    function ok(){
+      var old = btn.textContent;
+      btn.textContent = 'Skopiowano';
+      btn.classList.add('copied');
+      setTimeout(function(){ btn.textContent = old; btn.classList.remove('copied'); }, 1300);
+    }
+    function fb(){
+      var a = document.createElement('textarea');
+      a.value = text; a.style.position = 'fixed'; a.style.opacity = '0';
+      document.body.appendChild(a); a.select();
+      try { document.execCommand('copy'); ok(); } catch (e) {}
+      document.body.removeChild(a);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(text).then(ok, fb); } else { fb(); }
+  }
+
+  /* ============ Walidacja zrodla (any / IP / CIDR) ============ */
+  function parseSource(src){
+    if (src.toLowerCase() === 'any') return { ok: true, kind: 'any' };
+    var parts = src.split('/');
+    if (parts.length > 2) return { ok: false, error: 'Nieprawidłowy format. Użyj "any", adresu IP albo adresu z maską, np. 192.168.10.0/24.' };
+    var ipErr = validateIp(parts[0]);
+    if (ipErr) return { ok: false, error: ipErr };
+    if (parts.length === 1) return { ok: true, kind: 'host', ip: parts[0] };
+    if (!isAllDigits(parts[1])) return { ok: false, error: 'Maska CIDR musi być liczbą.' };
+    var prefix = parseInt(parts[1], 10);
+    if (prefix < 0 || prefix > 32) return { ok: false, error: 'Maska CIDR musi być z zakresu 0-32.' };
+    return { ok: true, kind: 'net', ip: parts[0], prefix: prefix };
+  }
+
+  function wildcardFor(prefix){
+    var mask = prefix === 0 ? 0 : (0xFFFFFFFF << (32 - prefix)) >>> 0;
+    var wildcard = (~mask) >>> 0;
+    return intToIp(wildcard);
+  }
+
+  /* ============ Presety portow ============ */
+  var ruleNameAuto = true;
+  byId('ruleName').addEventListener('input', function(){ ruleNameAuto = false; });
+
+  document.querySelectorAll('.preset').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      byId('port').value = btn.getAttribute('data-port');
+      var proto = btn.getAttribute('data-proto');
+      document.querySelector('input[name="protocol"][value="' + proto + '"]').checked = true;
+      var action = selectedRadio('action');
+      var label = btn.getAttribute('data-label');
+      byId('ruleName').value = (action === 'allow' ? 'Zezwol-' : 'Blokada-') + label;
+      ruleNameAuto = true;
+      update();
+    });
+  });
+
+  /* ============ Generowanie komend ============ */
+  function update(){
+    var ruleName = byId('ruleName').value.trim();
+    var action = selectedRadio('action');
+    var direction = selectedRadio('direction');
+    var protocol = selectedRadio('protocol');
+    var port = byId('port').value.trim();
+    var sourceRaw = byId('sourceIp').value.trim();
+    var errEl = byId('formErr');
+
+    byId('port').disabled = protocol === 'icmp';
+
+    var problems = [];
+    if (!ruleName) problems.push('Podaj nazwę reguły.');
+    if (protocol !== 'icmp'){
+      if (!port || !isAllDigits(port)) problems.push('Port musi być liczbą.');
+      else {
+        var portNum = parseInt(port, 10);
+        if (portNum < 1 || portNum > 65535) problems.push('Port musi być z zakresu 1-65535.');
+      }
+    }
+    var src = parseSource(sourceRaw || 'any');
+    if (!src.ok) problems.push(src.error);
+
+    var buttons = [byId('winCopy'), byId('ufwCopy'), byId('ciscoCopy')];
+    if (problems.length){
+      errEl.textContent = problems[0];
+      errEl.classList.add('show');
+      buttons.forEach(function(b){ b.disabled = true; });
+      byId('winCmd').textContent = 'Popraw dane powyżej.';
+      byId('ufwCmd').textContent = 'Popraw dane powyżej.';
+      byId('ciscoCmd').textContent = 'Popraw dane powyżej.';
+      return;
+    }
+    errEl.classList.remove('show');
+    buttons.forEach(function(b){ b.disabled = false; });
+
+    /* --- Windows netsh --- */
+    var netshDir = direction === 'in' ? 'in' : 'out';
+    var netshAction = action === 'allow' ? 'allow' : 'block';
+    var netshProto = protocol === 'tcp' ? 'TCP' : protocol === 'udp' ? 'UDP' : 'icmpv4:8,any';
+    var netshRemote = sourceRaw || 'any';
+    var winParts = ['netsh advfirewall firewall add rule name="' + ruleName + '"', 'dir=' + netshDir, 'action=' + netshAction, 'protocol=' + netshProto];
+    if (protocol !== 'icmp') winParts.push('localport=' + port);
+    winParts.push('remoteip=' + netshRemote);
+    byId('winCmd').textContent = winParts.join(' ');
+
+    /* --- Linux UFW --- */
+    var ufwVerb = action === 'allow' ? 'allow' : 'deny';
+    var ufwRemote = sourceRaw || 'any';
+    var ufwCmd;
+    if (protocol === 'icmp'){
+      ufwCmd = direction === 'in'
+        ? 'sudo ufw ' + ufwVerb + ' from ' + ufwRemote + ' proto icmp'
+        : 'sudo ufw ' + ufwVerb + ' out to ' + ufwRemote + ' proto icmp';
+    } else {
+      ufwCmd = direction === 'in'
+        ? 'sudo ufw ' + ufwVerb + ' from ' + ufwRemote + ' to any port ' + port + ' proto ' + protocol
+        : 'sudo ufw ' + ufwVerb + ' out to ' + ufwRemote + ' port ' + port + ' proto ' + protocol;
+    }
+    byId('ufwCmd').textContent = ufwCmd;
+
+    /* --- Cisco Extended ACL --- */
+    var ciscoAction = action === 'allow' ? 'permit' : 'deny';
+    var ciscoProto = protocol === 'tcp' ? 'tcp' : protocol === 'udp' ? 'udp' : 'icmp';
+    var sourcePart;
+    if (src.kind === 'any') sourcePart = 'any';
+    else if (src.kind === 'host') sourcePart = 'host ' + src.ip;
+    else sourcePart = src.ip + ' ' + wildcardFor(src.prefix);
+
+    var ciscoParts = ['access-list 100 ' + ciscoAction + ' ' + ciscoProto + ' ' + sourcePart + ' any'];
+    if (protocol === 'icmp'){
+      ciscoParts[0] += ' echo';
+    } else {
+      ciscoParts[0] += ' eq ' + port;
+    }
+    var ifaceDir = direction === 'in' ? 'in' : 'out';
+    var lines = [ciscoParts[0], '!', 'interface GigabitEthernet0/1', ' ip access-group 100 ' + ifaceDir];
+    byId('ciscoCmd').textContent = lines.join('\n');
+  }
+
+  ['ruleName', 'port', 'sourceIp'].forEach(function(id){ byId(id).addEventListener('input', update); });
+  ['action', 'direction', 'protocol'].forEach(function(name){
+    document.querySelectorAll('input[name="' + name + '"]').forEach(function(r){ r.addEventListener('change', update); });
+  });
+
+  byId('winCopy').addEventListener('click', function(){ copyText(byId('winCmd').textContent, this); });
+  byId('ufwCopy').addEventListener('click', function(){ copyText(byId('ufwCmd').textContent, this); });
+  byId('ciscoCopy').addEventListener('click', function(){ copyText(byId('ciscoCmd').textContent, this); });
+
+  update();
+})();
+</script>
+</body>
+</html>
